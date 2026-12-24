@@ -1,10 +1,14 @@
 
-FROM nginx:alpine
+FROM node:20-alpine
 
-COPY . /usr/share/nginx/html
+WORKDIR /app
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY package*.json ./
 
-EXPOSE 80
+RUN npm install --omit=dev
 
-CMD ["nginx", "-g", "daemon off;"]
+COPY . .
+
+EXPOSE 5000
+
+CMD ["npm", "start"]
