@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         DOCKER_CREDENTIALS = 'dockerhub-credentials'
-        DOCKER_USERNAME = 'your-dockerhub-username'
+        DOCKER_USERNAME = 'karuna0007'
         BACKEND_IMAGE = 'shopper-stop-backend'
         FRONTEND_IMAGE = 'shopper-stop-frontend'
     }
