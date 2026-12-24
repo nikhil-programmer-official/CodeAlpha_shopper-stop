@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
         stage('Clone Repository') {
             steps {
@@ -12,30 +16,20 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                sh '''
-                    docker build -t shopper-stop-backend:v1 ./backend
-                    docker build -t shopper-stop-frontend:v1 ./frontend
-                '''
+                sh 'docker build -t shopper-stop:v1 .'
             }
         }
 
         stage('Deploy Application') {
             steps {
                 sh '''
-                    docker rm -f shopper-stop-backend || true
-                    docker rm -f shopper-stop-frontend || true
+                    docker rm -f shopper-stop-container || true
 
                     docker run -d \
-                        --name shopper-stop-backend \
-                        --restart unless-stopped \
-                        -p 5000:5000 \
-                        shopper-stop-backend:v1
-
-                    docker run -d \
-                        --name shopper-stop-frontend \
+                        --name shopper-stop-container \
                         --restart unless-stopped \
                         -p 8000:80 \
-                        shopper-stop-frontend:v1
+                        shopper-stop:v1
                 '''
             }
         }
