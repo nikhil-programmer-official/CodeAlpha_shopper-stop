@@ -2,91 +2,42 @@
 pipeline {
     agent any
 
-    environment {
-        DOCKER_CREDENTIALS = 'dockerhub-credentials'
-        DOCKER_USERNAME = 'karuna0007'
-
-        BACKEND_IMAGE = 'shopper-stop-backend'
-        FRONTEND_IMAGE = 'shopper-stop-frontend'
-    }
-
     stages {
-
-        stage('Checkout') {
+        stage('Clone Repository') {
             steps {
-                checkout scm
+                git branch: 'main',
+                    url: 'https://github.com/nikhil-programmer-official/CodeAlpha_shopper-stop.git'
             }
         }
 
-        stage('Backend Dependencies') {
-            steps {
-                dir('backend') {
-                    sh 'npm install'
-                }
-            }
-        }
-
-        stage('Code Validation') {
-            steps {
-                dir('backend') {
-                    sh 'node --check server.js'
-                }
-            }
-        }
-
-        stage('Build Docker Images') {
+        stage('Build Docker Image') {
             steps {
                 sh '''
-                    docker build \
-                      -t $DOCKER_USERNAME/$BACKEND_IMAGE:latest ./backend
-
-                    docker build \
-                      -t $DOCKER_USERNAME/$FRONTEND_IMAGE:latest ./frontend
+                    docker build -t shopper-stop-backend:v1 ./backend
+                    docker build -t shopper-stop-frontend:v1 ./frontend
                 '''
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Deploy Application') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: "${DOCKER_CREDENTIALS}",
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_PASS'
-                    )
-                ]) {
-                    sh '''
-                        set +x
-                        echo "$DOCKER_PASS" | docker login \
-                            -u "$DOCKER_USER" --password-stdin
+                sh '''
+                    docker rm -f shopper-stop-backend || true
+                    docker rm -f shopper-stop-frontend || true
 
-                        docker push $DOCKER_USERNAME/$BACKEND_IMAGE:latest
-                        docker push $DOCKER_USERNAME/$FRONTEND_IMAGE:latest
+                    docker run -d \
+                        --name shopper-stop-backend \
+                        --restart unless-stopped \
+                        -p 5000:5000 \
+                        shopper-stop-backend:v1
 
-                        docker logout
-                    '''
-                }
+                    docker run -d \
+                        --name shopper-stop-frontend \
+                        --restart unless-stopped \
+                        -p 8000:80 \
+                        shopper-stop-frontend:v1
+                '''
             }
-        }
-
-        stage('Deploy') {
-            steps {
-                sh 'docker compose up -d --build'
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'Shopper Stop pipeline completed successfully!'
-        }
-
-        failure {
-            echo 'Shopper Stop pipeline failed!'
-        }
-
-        always {
-            echo 'Pipeline execution finished.'
         }
     }
 }
