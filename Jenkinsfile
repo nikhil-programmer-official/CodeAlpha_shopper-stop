@@ -5,6 +5,7 @@ pipeline {
     environment {
         DOCKER_CREDENTIALS = 'dockerhub-credentials'
         DOCKER_USERNAME = 'karuna0007'
+
         BACKEND_IMAGE = 'shopper-stop-backend'
         FRONTEND_IMAGE = 'shopper-stop-frontend'
     }
@@ -13,8 +14,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/nikhil-programmer-official/CodeAlpha_shopper-stop.git'
+                checkout scm
             }
         }
 
@@ -37,18 +37,16 @@ pipeline {
         stage('Build Docker Images') {
             steps {
                 sh '''
-                    docker build -t $DOCKER_USERNAME/$BACKEND_IMAGE:latest ./backend
+                    docker build \
+                      -t $DOCKER_USERNAME/$BACKEND_IMAGE:latest ./backend
 
-                    docker build -t $DOCKER_USERNAME/$FRONTEND_IMAGE:latest ./frontend
+                    docker build \
+                      -t $DOCKER_USERNAME/$FRONTEND_IMAGE:latest ./frontend
                 '''
             }
         }
 
         stage('Push to Docker Hub') {
-            when {
-                branch 'main'
-            }
-
             steps {
                 withCredentials([
                     usernamePassword(
@@ -58,6 +56,7 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set +x
                         echo "$DOCKER_PASS" | docker login \
                             -u "$DOCKER_USER" --password-stdin
 
@@ -71,14 +70,8 @@ pipeline {
         }
 
         stage('Deploy') {
-            when {
-                branch 'main'
-            }
-
             steps {
-                sh '''
-                    docker compose up -d --build
-                '''
+                sh 'docker compose up -d --build'
             }
         }
     }
